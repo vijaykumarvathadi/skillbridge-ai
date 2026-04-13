@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkillBridge AI - Professional Analytics</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: "Times New Roman", Times, serif; }
+        .hidden-section { display: none !important; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased">
+
+    <div id="loginPage" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-700 to-purple-800 p-4">
+        <div class="bg-white rounded-lg shadow-2xl w-full max-w-md p-10">
+            <div class="text-center mb-8">
+                <h1 class="text-4xl font-bold text-gray-900 mb-2">SkillBridge AI</h1>
+                <p class="text-gray-600 italic">College-to-Industry Gap Analyzer</p>
+            </div>
+            <form id="loginForm" onsubmit="handleLogin(event)">
+                <div class="mb-5">
+                    <label class="block text-sm font-bold mb-1">Email Address</label>
+                    <input type="email" id="loginEmail" value="student@college.edu" class="w-full px-4 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none" required>
+                </div>
+                <div class="mb-6">
+                    <label class="block text-sm font-bold mb-1">Password</label>
+                    <input type="password" id="loginPassword" value="password123" class="w-full px-4 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none" required>
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded transition shadow-md">
+                    Sign In
+                </button>
+                <p id="loginError" class="mt-4 text-red-600 text-sm hidden text-center font-bold"></p>
+            </form>
+        </div>
+    </div>
+
+    <div id="dashboardPage" class="hidden-section min-h-screen flex flex-col">
+        <nav class="bg-white shadow-md border-b px-8 py-4 flex justify-between items-center sticky top-0 z-50">
+            <h2 class="text-2xl font-bold text-indigo-700">SkillBridge Analytics Portal</h2>
+            <div class="flex items-center space-x-6">
+                <span class="font-bold border-r pr-4">Welcome, Authorized Student</span>
+                <button onclick="location.reload()" class="text-red-600 font-bold hover:underline">Logout</button>
+            </div>
+        </nav>
+
+        <main class="max-w-7xl mx-auto px-6 py-10 w-full grid grid-cols-1 lg:grid-cols-3 gap-10">
+            
+            <div class="lg:col-span-1 space-y-8">
+                <div class="bg-white rounded shadow p-8 border border-slate-200">
+                    <h3 class="text-xl font-bold mb-6 border-b pb-2">Analysis Input</h3>
+                    
+                    <div class="mb-6">
+                        <label class="block text-sm font-bold uppercase text-slate-600 mb-2">Upload Resume (PDF)</label>
+                        <input type="file" id="fileInput" accept=".pdf" class="block w-full text-sm border p-2 bg-slate-50"/>
+                    </div>
+                    
+                    <div class="mb-6">
+                        <label class="block text-sm font-bold uppercase text-slate-600 mb-2">Or Paste Skills Text</label>
+                        <textarea id="resumeInput" rows="5" class="w-full p-4 border rounded text-sm bg-slate-50" placeholder="Type or paste your technical skills here..."></textarea>
+                    </div>
+                    
+                    <div class="mb-6">
+                        <label class="block text-sm font-bold uppercase text-slate-600 mb-2">Target Career Role</label>
+                        <select id="roleSelect" class="w-full p-3 border rounded font-bold bg-white">
+                            <option value="Full Stack Developer">Full Stack Developer</option>
+                            <option value="Data Scientist">Data Scientist</option>
+                        </select>
+                    </div>
+
+                    <button onclick="runAnalysis()" class="w-full bg-indigo-600 text-white py-4 rounded font-bold hover:bg-indigo-700 transition shadow">
+                        Perform Analysis
+                    </button>
+                    
+                    <div id="uploadStatus" class="mt-4 hidden p-4 rounded text-center font-bold"></div>
+                    
+                    <button id="downloadBtn" onclick="downloadPDF()" class="w-full mt-4 bg-emerald-600 text-white py-4 rounded font-bold hover:bg-emerald-700 transition shadow hidden">
+                        <i class="fas fa-file-pdf mr-2"></i> Download Analysis Report
+                    </button>
+                </div>
+                
+                <div class="bg-white rounded shadow p-8 border border-slate-200">
+                    <h3 class="text-sm font-bold text-slate-500 uppercase mb-4">Industry Growth Trends</h3>
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+
+            <div class="lg:col-span-2 space-y-8">
+                <div class="bg-white rounded shadow p-8 border border-slate-200">
+                    <div class="flex justify-between items-center mb-8 border-b pb-4">
+                        <h3 class="text-2xl font-bold">Industry Readiness Results</h3>
+                        <div class="text-3xl font-bold text-indigo-700 underline"><span id="scoreText">0</span>% Score</div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div>
+                            <h4 class="text-sm font-bold text-emerald-700 uppercase mb-4 border-b">Identified Industry Skills</h4>
+                            <div id="matchedSkills" class="flex flex-wrap gap-3 italic text-slate-400">Awaiting data...</div>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-bold text-red-700 uppercase mb-4 border-b">Missing Industry Gaps</h4>
+                            <div id="missingSkills" class="flex flex-wrap gap-3 italic text-slate-400">Awaiting data...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded shadow p-8 border border-slate-200">
+                    <h3 class="text-xl font-bold mb-6 border-b pb-2 italic">Personalized Learning Roadmap</h3>
+                    <div id="learningPathList" class="space-y-6">
+                        <p class="text-slate-400 italic">Please submit skills to generate your customized roadmap.</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let myChart = null;
+        let lastAnalysisData = null;
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            const errorLabel = document.getElementById('loginError');
+
+            const formData = new FormData();
+            formData.append('email', email);
+            formData.append('password', password);
+
+            try {
+                const response = await fetch('http://127.0.0.1:8000/api/login', { method: 'POST', body: formData });
+                if (response.ok) {
+                    document.getElementById('loginPage').classList.add('hidden-section');
+                    document.getElementById('dashboardPage').classList.remove('hidden-section');
+                    initChart([0,0,0,0,0,0], ["-","-","-","-","-","-"]);
+                } else {
+                    errorLabel.innerText = "Invalid credentials. Please check your email and password.";
+                    errorLabel.classList.remove('hidden');
+                }
+            } catch (err) {
+                errorLabel.innerText = "Database connection error. Is your Python window open?";
+                errorLabel.classList.remove('hidden');
+            }
+        }
+
+        function initChart(data, labels) {
+            const ctx = document.getElementById('trendChart').getContext('2d');
+            if (myChart) myChart.destroy();
+            myChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Market Demand %',
+                        data: data,
+                        borderColor: '#4f46e5',
+                        tension: 0.3,
+                        fill: true,
+                        backgroundColor: 'rgba(79, 70, 229, 0.05)'
+                    }]
+                },
+                options: { responsive: true, plugins: { legend: { display: false } } }
+            });
+        }
+
+        async function runAnalysis() {
+            const status = document.getElementById('uploadStatus');
+            const fileInput = document.getElementById('fileInput');
+            const formData = new FormData();
+            formData.append('target_role', document.getElementById('roleSelect').value);
+            
+            if (fileInput.files[0]) formData.append('resume_file', fileInput.files[0]);
+            else formData.append('resume_text', document.getElementById('resumeInput').value);
+
+            status.classList.remove('hidden');
+            status.innerHTML = "Processing Data Engine...";
+            status.className = "mt-4 p-4 rounded font-bold bg-indigo-50 text-indigo-700";
+
+            try {
+                const response = await fetch('http://127.0.0.1:8000/api/analyze-resume', { method: 'POST', body: formData });
+                const data = await response.json();
+                lastAnalysisData = data;
+
+                document.getElementById('scoreText').innerText = data.score;
+                document.getElementById('matchedSkills').innerHTML = data.matched_skills.map(s => `<span class="px-3 py-1 bg-emerald-50 border border-emerald-200 rounded font-bold text-emerald-700">${s.toUpperCase()}</span>`).join('');
+                document.getElementById('missingSkills').innerHTML = data.missing_skills.map(s => `<span class="px-3 py-1 bg-red-50 border border-red-200 rounded font-bold text-red-700">${s.toUpperCase()}</span>`).join('');
+                
+                document.getElementById('learningPathList').innerHTML = data.learning_path.map(p => `
+                    <div class="p-6 bg-slate-50 border-l-8 border-indigo-600 rounded shadow-sm">
+                        <h4 class="font-bold text-lg mb-1">${p.step}. ${p.title}</h4>
+                        <p class="text-slate-600 italic">${p.description}</p>
+                    </div>
+                `).join('');
+                
+                initChart(data.trends.data, data.trends.labels);
+
+                status.innerHTML = "Analysis Successfully Completed!";
+                status.className = "mt-4 p-4 rounded font-bold bg-emerald-50 text-emerald-700";
+                document.getElementById('downloadBtn').classList.remove('hidden');
+            } catch (err) { status.innerHTML = "System Connection Error."; }
+        }
+
+        function downloadPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.setFont("times", "bold");
+            doc.text("SkillBridge AI - Analysis Report", 20, 20);
+            doc.setFont("times", "normal");
+            doc.text(`Target Role: ${document.getElementById('roleSelect').value}`, 20, 30);
+            doc.text(`Industry Readiness Score: ${lastAnalysisData.score}%`, 20, 40);
+            doc.text("Matched Skills: " + lastAnalysisData.matched_skills.join(", "), 20, 60);
+            doc.save("SkillBridge_Analysis.pdf");
+        }
+    </script>
+</body>
+</html>
